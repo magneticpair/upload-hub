@@ -1,0 +1,1375 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Doctor Dashboard</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}" />
+    <link rel="icon" type="image/x-icon" href="{{ url_for('static', filename='favicon.ico') }}" />
+  </head>
+  <body>
+    <div class="layout">
+      <div class="sidebar">
+        <a href="{{ url_for('reports') }}" class="clinic-logo">🩺 Clinic</a>
+        <a href="{{ url_for('logout') }}" class="logout">Logout</a>
+      </div>
+
+      <div class="main">
+        <h1> <a  href="https://fileuploadhub.onrender.com/reports/data" style="color: aliceblue;">Patient Records </a><a href="http://127.0.0.1:5000/reports/data">📋</a></h1>
+
+        <form class="search-box" action="{{ url_for('reports') }}" method="get">
+          <label for="search" class="sr-only"> Search patient or report name </label>
+          <input
+            id="search"
+            name="search"
+            placeholder="🔍 Search patient or report name..."
+            value="{{ search if search else '' }}"
+          />
+          <span id="searchCounter" class="search-count-inline"></span>
+          <button type="submit" class="search-btn">Search</button>
+        </form>
+
+        <div id="searchNoResult" class="search-no-result" style="display: none;">❌ No file found!</div>
+
+        {% if not data %}
+        <div class="no-data">
+          <p>No patients found.</p>
+        </div>
+        {% endif %}
+
+        <div id="patientsContainer">
+          {% set idx = namespace(i=0) %}
+          {% set h = namespace(i=0) %}
+
+          {% for hospital, doctors in data.items() if hospital != '_meta' %}
+
+            {% set h.i = h.i + 1 %}
+
+
+
+                <section class="hospital-section">
+
+                {% if view == "all" %}
+                <div class="group-toggle hospital-toggle"
+                  data-type="hospital"
+                  data-hospital="{{ hospital }}"
+                  oncontextmenu="openActions(event)"
+                  ontouchstart="handleTouchStart(event)"
+                  ontouchend="handleTouchEnd(event)"
+
+                      onclick="toggleGroup('hospital-{{ h.i }}')">
+
+                    <span class="group-title">
+                      🏥 {{ hospital.replace("_", " ") | upper }}
+                    </span>
+
+
+                    <div class="patient-info-wrapper" onclick="event.stopPropagation()">
+                      <span class="file-count-text">
+                        ({{ doctors._meta.doctor_count }} doctors)
+                      </span>
+                      <span class="info-icon">ⓘ</span>
+
+                      <div class="patient-info-card" onclick="event.stopPropagation()">
+                        <div class="patient-header">🏥 {{ hospital | upper }} &nbsp; </div>
+
+                        <div class="patient-stats" >
+                          <div>👨‍⚕️ Doctors : {{ doctors._meta.doctor_count }} &nbsp; </div>
+                          <div>👤 Patients : {{ doctors._meta.patient_count }} </div>
+                          <div>📁 Files : {{ doctors._meta.file_count }} &nbsp; </div>
+                        </div>
+
+                        <a href="{{ url_for('download_hospital_zip', hospital=hospital) }}"
+                          class="zip-btn"
+                          onclick="event.stopPropagation()">
+                          Download
+                        </a>
+                      </div>
+                    </div>
+                  </div>
+
+                {% endif %}
+
+                <div class="group-body"
+                    id="hospital-{{ h.i }}"
+                    {% if view != "all" %}style="display:block"{% endif %}>
+
+
+                {% for doctor, patients in doctors.items() if doctor != '_meta' %}
+
+                  <section class="doctor-section">
+                    {% if view != "doctor" %}
+                    <div class="group-toggle doctor-toggle"
+                      data-type="doctor"
+                      data-hospital="{{ hospital }}"
+                      data-doctor="{{ doctor }}"
+                      oncontextmenu="openActions(event)"
+                      ontouchstart="handleTouchStart(event)"
+                      ontouchend="handleTouchEnd(event)"
+
+                          onclick="toggleGroup('doctor-{{ h.i }}-{{ loop.index }}')">
+                    {% else %}
+                    <div class="group-toggle doctor-toggle active">
+                    {% endif %}
+
+
+                        <span class="group-title">
+                          👨‍⚕️ {{ doctor.replace("_", " ") | upper }}
+                        </span>
+
+
+                        <div class="patient-info-wrapper" onclick="event.stopPropagation()">
+                          <span class="file-count-text">
+                            ({{ patients._meta.patient_count }} patients)
+                          </span>
+                          <span class="info-icon">ⓘ</span>
+
+                          <div class="patient-info-card" onclick="event.stopPropagation()">
+                            <div class="patient-header">👨‍⚕️ {{ doctor | upper }} &nbsp; </div>
+
+                            <div class="patient-stats">
+                              <div>👤 Patients : {{ patients._meta.patient_count }} </div>
+                              <div>📁 Files : {{ patients._meta.file_count }} &nbsp; </div>
+                            </div>
+
+                            <a href="{{ url_for(
+                                  'download_doctor_zip',
+                                  hospital=hospital,
+                                  doctor=doctor
+                                ) }}"
+                              class="zip-btn"
+                              onclick="event.stopPropagation()">
+                              Download 
+                            </a>
+                          </div>
+                        </div>
+                      </div>
+
+
+
+                        <div class="group-body doctor-body"
+                          id="doctor-{{ h.i }}-{{ loop.index }}"
+                          {% if view == "doctor" %}
+                            style="display:block"
+                          {% else %}
+                            style="display:none"
+                          {% endif %}>
+
+                      {% for patient, patient_data in patients.items() if patient != '_meta' %}
+
+                        {% set idx.i = idx.i + 1 %}
+
+                        <section class="patient-section">
+                          <button class="patient-toggle"
+                            data-type="patient"
+                            data-hospital="{{ hospital }}"
+                            data-doctor="{{ doctor }}"
+                            data-patient="{{ patient }}"
+                            oncontextmenu="openActions(event)"
+                            ontouchstart="handleTouchStart(event)"
+                            ontouchend="handleTouchEnd(event)"
+                          onclick="event.stopPropagation(); togglePatient('{{ idx.i }}')">
+                            <span class="patient-name">👤 {{ patient }}</span>
+
+                            <div class="patient-info-wrapper" onclick="event.stopPropagation()">
+                              <span class="file-count-text">({{ patient_data.files | length }} files)</span>
+                              <span class="info-icon">ⓘ</span>
+
+                              <div class="patient-info-card" onclick="event.stopPropagation()">
+                                <div class="patient-header">👤 {{ patient }} &nbsp; </div>
+                                <div class="patient-stats">
+                                  <div>📃 PDFs : {{ patient_data.pdf_count }} &nbsp; </div>
+                                  <div>🖼️ Images : {{ patient_data.image_count }} &nbsp; </div>
+                                  <div>🎞️ Videos : {{ patient_data.video_count }} &nbsp; </div>
+                                </div>
+
+                                <a href="{{ url_for(
+                                    'download_patient_zip',
+                                    hospital=hospital,
+                                    doctor=doctor,
+                                    patient=patient
+                                ) }}" class="zip-btn" onclick="event.stopPropagation()">
+                                Download
+                                </a>
+
+                              </div>
+                            </div>
+                          </button>
+
+                          <div class="patient-files" id="patient-{{ idx.i }}" style="display: none;">
+                            <div class="grid">
+                              {% for file_obj in patient_data.files %}
+                                <div class="card">
+  <div class="file-name">{{ file_obj.name }}</div>
+  <div class="file-date">Uploaded on: {{ file_obj.date }}</div>
+
+  {% if file_obj.is_pdf %}
+    <span class="badge pdf">PDF</span>
+    <img
+      src="{{ file_obj.thumbnail_url }}"
+      onclick="openPreview('{{ file_obj.url }}', 'pdf')"
+      style="cursor: zoom-in;"
+    >
+
+
+{% elif file_obj.is_video %}
+  <span class="badge video">VIDEO</span>
+  <video src="{{ file_obj.url }}" controls></video>
+
+{% elif file_obj.is_text %}
+  <span class="badge txt">TEXT</span>
+  <div class="pdf-preview">
+    <p>📄 Text File</p>
+    <a href="{{ url_for('download_raw', public_id=file_obj.public_id) }}">Open</a>
+  </div>
+
+{% else %}
+  <span class="badge img">IMG</span>
+  <img
+    src="{{ file_obj.url }}"
+    onclick="openPreview('{{ file_obj.url }}', 'image')"
+    style="cursor: zoom-in;"
+  >
+{% endif %}
+
+
+
+  <div class="actions">
+
+  {% if file_obj.is_text %}
+    <a href="{{ url_for('download_raw', public_id=file_obj.public_id) }}">Open</a>
+  {% else %}
+    <a href="{{ file_obj.url }}" target="_blank">Open</a>
+  {% endif %}
+
+  <form action="{{ url_for('delete_file') }}" method="post">
+
+      <input type="hidden" name="public_id" value="{{ file_obj.public_id }}">
+      <input type="hidden" name="resource_type" value="{{ file_obj.resource_type }}">
+      <button type="submit" class="delete">Delete</button>
+    </form>
+  </div>
+</div>
+
+                              {% endfor %}
+                            </div>
+                          </div>
+                        </section>
+                      {% endfor %}
+                    </div>
+                  </section>
+                {% endfor %}
+              </div>
+            </section>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+
+    {% with messages = get_flashed_messages(with_categories=true) %} 
+      {% if messages %} 
+        {% for category, message in messages %}
+          <script>showToast("{{ message }}", "{{ category }}");</script>
+        {% endfor %} 
+      {% endif %} 
+    {% endwith %}
+
+    <script>
+
+
+
+function resetDoctorState(doctorBody) {
+  if (!doctorBody) return;
+
+  doctorBody.querySelectorAll(".patient-files").forEach((files) => {
+    files.style.display = "none";
+  });
+
+  doctorBody.querySelectorAll(".patient-toggle.active").forEach((btn) => {
+    btn.classList.remove("active");
+  });
+}
+
+
+
+
+
+      function toggleGroup(id) {
+        const el = document.getElementById(id);
+        if (!el) return;
+
+        const btn = event.currentTarget;
+        const isHospital = btn.classList.contains("hospital-toggle");
+        const isDoctor = btn.classList.contains("doctor-toggle");
+        const isOpen = el.style.display === "block";
+
+        if (isHospital && !isOpen) {
+          document.querySelectorAll(".hospital-toggle.active").forEach((otherBtn) => {
+            if (otherBtn !== btn) {
+              const otherId = otherBtn
+                .getAttribute("onclick")
+                .match(/'(.*?)'/)[1];
+
+              const otherBody = document.getElementById(otherId);
+              if (otherBody) {
+                otherBody.querySelectorAll(".doctor-body").forEach((doctorBody) => {
+                  resetDoctorState(doctorBody);
+                  doctorBody.style.display = "none";
+                });
+
+                otherBody.style.display = "none";
+              }
+
+              otherBtn.classList.remove("active");
+            }
+          });
+        }
+
+
+        if (isDoctor && isOpen) {
+          resetDoctorState(el);
+        }
+
+        if (isHospital && isOpen) {
+          el.querySelectorAll(".doctor-body").forEach((doctorBody) => {
+            resetDoctorState(doctorBody);
+            doctorBody.style.display = "none";
+          });
+
+          el.querySelectorAll(".doctor-toggle.active").forEach(btn => {
+            btn.classList.remove("active");
+          });
+        }
+
+
+        el.style.display = isOpen ? "none" : "block";
+        btn.classList.toggle("active", !isOpen);
+}
+
+
+
+
+
+
+      function togglePatient(id) {
+        const files = document.getElementById("patient-" + id);
+        if (!files) return;
+        const btn = files.previousElementSibling;
+
+        if (files.style.display === "none" || files.style.display === "") {
+          files.style.display = "block";
+          btn.classList.add("active");
+        } else {
+          files.style.display = "none";
+          btn.classList.remove("active");
+        }
+      }
+
+      document.addEventListener("DOMContentLoaded", () => {
+        const wrappers = document.querySelectorAll(".patient-info-wrapper");
+
+        function closeOthers(current) {
+          wrappers.forEach((w) => {
+            if (w !== current) {
+              w.classList.remove("open");
+              w.dataset.locked = "false";
+            }
+          });
+        }
+
+        wrappers.forEach((wrapper) => {
+  
+
+          const icon = wrapper.querySelector(".info-icon");
+          const countText = wrapper.querySelector(".file-count-text");
+
+          function toggleInfo(e) {
+            e.stopPropagation();
+            const isLocked = wrapper.dataset.locked === "true";
+            closeOthers(wrapper);
+
+            if (isLocked) {
+              wrapper.classList.remove("open");
+              wrapper.dataset.locked = "false";
+            } else {
+              wrapper.classList.add("open");
+              wrapper.dataset.locked = "true";
+            }
+          }
+
+          icon.addEventListener("click", toggleInfo);
+
+          if (countText) {
+            countText.addEventListener("click", toggleInfo);
+          }
+
+
+
+
+
+          wrapper.addEventListener("mouseenter", () => {
+            if (wrapper.dataset.locked !== "true" && window.matchMedia("(hover: hover)").matches) {
+              closeOthers(wrapper);
+              wrapper.classList.add("open");
+            }
+          });
+
+          wrapper.addEventListener("mouseleave", () => {
+            if (wrapper.dataset.locked !== "true") {
+              wrapper.classList.remove("open");
+            }
+          });
+        });
+
+        document.addEventListener("click", () => {
+          wrappers.forEach((wrapper) => {
+            wrapper.classList.remove("open");
+            wrapper.dataset.locked = "false";
+          });
+        });
+
+        const searchInput = document.getElementById("search");
+        const noResult = document.getElementById("searchNoResult");
+        const counter = document.getElementById("searchCounter");
+
+        function getPatientSections() {
+          return Array.from(document.querySelectorAll(".patient-section"));
+        }
+
+        function removeHighlights(el) {
+          el.querySelectorAll("mark").forEach((m) => m.replaceWith(m.textContent));
+        }
+
+
+
+
+
+        function highlight(el, term) {
+        const regex = new RegExp(`(${term})`, "i");
+        el.innerHTML = el.textContent.replace(regex, "<mark>$1</mark>");
+      }
+
+
+        function ensureParentsOpen(section) {
+          const doctorSection = section.closest(".doctor-section");
+          const hospitalSection = section.closest(".hospital-section");
+
+          if (doctorSection) {
+            const doctorToggle = doctorSection.querySelector(".doctor-toggle");
+            const doctorBody = doctorSection.querySelector(".doctor-body");
+
+            if (doctorBody && doctorBody.style.display !== "block") {
+              doctorBody.style.display = "block";
+            }
+            if (doctorToggle && !doctorToggle.classList.contains("active")) {
+              doctorToggle.classList.add("active");
+            }
+          }
+
+          if (hospitalSection) {
+            const hospitalToggle = hospitalSection.querySelector(".hospital-toggle");
+            const hospitalBody = hospitalSection.querySelector(".group-body");
+
+            if (hospitalBody && hospitalBody.style.display !== "block") {
+              hospitalBody.style.display = "block";
+            }
+            if (hospitalToggle && !hospitalToggle.classList.contains("active")) {
+              hospitalToggle.classList.add("active");
+            }
+          }
+        }
+
+
+function resetFullUIState() {
+  document.querySelectorAll(".hospital-section").forEach(h => h.style.display = "");
+  document.querySelectorAll(".doctor-section").forEach(d => d.style.display = "");
+  document.querySelectorAll(".patient-section").forEach(p => p.style.display = "");
+
+  document.querySelectorAll(".card").forEach(c => c.style.display = "");
+
+  document.querySelectorAll(".group-body").forEach(g => g.style.display = "none");
+  document.querySelectorAll(".hospital-toggle.active").forEach(t => t.classList.remove("active"));
+
+  document.querySelectorAll(".doctor-body").forEach(g => g.style.display = "none");
+  document.querySelectorAll(".doctor-toggle.active").forEach(t => t.classList.remove("active"));
+
+  document.querySelectorAll(".patient-files").forEach(p => p.style.display = "none");
+  document.querySelectorAll(".patient-toggle.active").forEach(btn => btn.classList.remove("active"));
+
+  document.querySelectorAll("mark").forEach(m => m.replaceWith(m.textContent));
+
+ 
+
+  const firstHospitalToggle = document.querySelector(".hospital-toggle");
+  if (firstHospitalToggle) {
+    const hid = firstHospitalToggle.getAttribute("onclick")?.match(/'(.*?)'/)?.[1];
+    const body = hid ? document.getElementById(hid) : null;
+    if (body) {
+      body.style.display = "block";
+      firstHospitalToggle.classList.add("active");
+    }
+  }
+
+  const firstDoctorToggle = document.querySelector(".doctor-toggle");
+  if (firstDoctorToggle) {
+    const did = firstDoctorToggle.getAttribute("onclick")?.match(/'(.*?)'/)?.[1];
+    const body = did ? document.getElementById(did) : null;
+    if (body) {
+      body.style.display = "block";
+      firstDoctorToggle.classList.add("active");
+    }
+  }
+
+  const firstPatientToggle = document.querySelector(".patient-toggle");
+  if (firstPatientToggle) {
+    const files = firstPatientToggle.nextElementSibling;
+    if (files) {
+      files.style.display = "none";
+      firstPatientToggle.classList.remove("active");
+    }
+  }
+}
+
+
+
+        function liveSearch() {
+          const query = searchInput.value.trim().toLowerCase();
+          let anyMatch = false;
+          let matchCount = 0;
+          let firstOpened = false;
+          const sectionsArray = getPatientSections();
+
+          if (!query) {
+            resetFullUIState();
+            noResult.style.display = "none";
+            counter.textContent = "";
+            return;
+          }
+
+        function getPriorityScore(name) {
+          const clean = name
+            .replace(/[^\w\s]/g, "")
+            .trim()
+            .toLowerCase();
+
+          if (clean === query) return [3, clean.length, clean];
+          if (clean.startsWith(query)) return [2, clean.length, clean];
+          if (clean.includes(query)) return [1, clean.length, clean];
+
+          return [0, 9999, clean];
+        }
+
+
+  const patientParent = document.getElementById("patientsContainer");
+
+  let matchedSections = [];
+
+      sectionsArray.forEach((section) => {
+        const patientNameEl = section.querySelector(".patient-name");
+        const patientNameText = patientNameEl.textContent.trim();
+        let patientMatch = false;
+
+        removeHighlights(patientNameEl);
+
+        if (patientNameText.toLowerCase().includes(query)) {
+          highlight(patientNameEl, query);
+          patientMatch = true;
+        }
+
+        const fileCards = section.querySelectorAll(".card");
+        
+        let fileMatchFound = false;
+
+        fileCards.forEach((card) => {
+          const fileNameEl = card.querySelector(".file-name");
+          const fileNameText = fileNameEl.textContent;
+          removeHighlights(fileNameEl);
+
+          if (fileNameText.toLowerCase().includes(query)) {
+            highlight(fileNameEl, query);
+            card.style.display = "";
+            fileMatchFound = true;
+          } else {
+            card.style.display = "none";
+          }
+        });
+
+        const filesContainer = section.querySelector(".patient-files");
+        const toggleBtn = section.querySelector(".patient-toggle");
+
+        if (patientMatch || fileMatchFound) {
+          section.style.display = "";
+          ensureParentsOpen(section);
+
+          if (!firstOpened) {
+            filesContainer.style.display = "block";
+            toggleBtn.classList.add("active");
+            firstOpened = true;
+          }
+
+          anyMatch = true;
+          matchCount++;
+
+          matchedSections.push({
+            section,
+            score: getPriorityScore(patientNameText)
+          });
+
+        } else {
+          section.style.display = "none";
+        }
+      });
+
+      const groupMap = new Map();
+
+      matchedSections.forEach(m => {
+        const parent = m.section.parentNode;
+
+        if (!groupMap.has(parent)) {
+          groupMap.set(parent, []);
+        }
+
+        groupMap.get(parent).push(m);
+      });
+
+        groupMap.forEach((list, parent) => {
+          list.sort((a, b) => {
+            if (b.score[0] !== a.score[0]) return b.score[0] - a.score[0];
+            if (a.score[1] !== b.score[1]) return a.score[1] - b.score[1];
+            return a.score[2].localeCompare(b.score[2]);
+          });
+
+          list.forEach(m => parent.appendChild(m.section));
+        });
+
+
+          document.querySelectorAll(".doctor-section").forEach(doc => {
+            const visiblePatients =
+              doc.querySelectorAll(".patient-section:not([style*='display: none'])");
+            doc.style.display = visiblePatients.length ? "" : "none";
+          });
+
+          document.querySelectorAll(".hospital-section").forEach(hos => {
+            const visibleDocs =
+              hos.querySelectorAll(".doctor-section:not([style*='display: none'])");
+            hos.style.display = visibleDocs.length ? "" : "none";
+          });
+
+          noResult.style.display = anyMatch ? "none" : "block";
+          counter.textContent =
+            anyMatch ? `( ${matchCount} result${matchCount > 1 ? "s" : ""} )` : "";
+        }
+
+
+
+
+
+        const firstHospitalToggle = document.querySelector(".hospital-toggle");
+
+        if (firstHospitalToggle) {
+          const hospitalBodyId = firstHospitalToggle
+            .getAttribute("onclick")
+            ?.match(/'(.*?)'/)?.[1];
+
+          const hospitalBody = hospitalBodyId
+            ? document.getElementById(hospitalBodyId)
+            : null;
+
+          if (hospitalBody && hospitalBody.style.display !== "block") {
+            hospitalBody.style.display = "block";
+            firstHospitalToggle.classList.add("active");
+          }
+        }
+
+
+
+
+        const firstDoctorToggle = document.querySelector(".doctor-toggle");
+
+        if (firstDoctorToggle) {
+          const doctorBodyId = firstDoctorToggle
+            .getAttribute("onclick")
+            ?.match(/'(.*?)'/)?.[1];
+
+          const doctorBody = doctorBodyId
+            ? document.getElementById(doctorBodyId)
+            : null;
+
+          if (doctorBody && doctorBody.style.display !== "block") {
+            doctorBody.style.display = "block";
+            firstDoctorToggle.classList.add("active");
+          }
+        }
+
+
+
+
+
+        const firstPatientToggle = document.querySelector(".patient-toggle");
+
+        if (firstPatientToggle) {
+          const files = firstPatientToggle.nextElementSibling;
+
+          if (files && files.style.display !== "block") {
+            files.style.display = "block";
+            firstPatientToggle.classList.add("active");
+
+            firstPatientToggle.scrollIntoView({
+              behavior: "smooth",
+              block: "center"
+            });
+          }
+        }
+
+
+        searchInput.addEventListener("input", liveSearch);
+        document.querySelector(".search-box").addEventListener("submit", (e) => {
+          e.preventDefault();
+          liveSearch();
+        });
+      });
+
+
+
+
+
+    </script>
+
+
+    <div id="previewModal" class="preview-modal">
+      <div class="preview-backdrop"></div>
+
+      <div class="preview-content">
+        <button class="preview-close" aria-label="Close preview">❌</button>
+        <div id="previewBody"></div>
+      </div>
+    </div>
+
+
+<script>
+
+document.addEventListener("DOMContentLoaded", () => {
+
+  const modal = document.getElementById("previewModal");
+  const previewBody = document.getElementById("previewBody");
+  const closeBtn = document.querySelector(".preview-close");
+  const backdrop = document.querySelector(".preview-backdrop");
+
+  window.openPreview = function (url, type) {
+    previewBody.innerHTML = "";
+
+    if (type === "image") {
+      const img = document.createElement("img");
+      img.src = url;
+      previewBody.appendChild(img);
+    }
+
+    if (type === "pdf") {
+      const iframe = document.createElement("iframe");
+      iframe.src = url;
+      previewBody.appendChild(iframe);
+    }
+
+    modal.classList.add("active");
+    document.body.style.overflow = "hidden";
+
+    history.pushState({ previewOpen: true }, "");
+  };
+
+  function closePreview() {
+    modal.classList.remove("active");
+    previewBody.innerHTML = "";
+    document.body.style.overflow = "";
+
+    if (history.state && history.state.previewOpen) {
+      history.back();
+    }
+  }
+
+  closeBtn.addEventListener("click", closePreview);
+  backdrop.addEventListener("click", closePreview);
+
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && modal.classList.contains("active")) {
+      closePreview();
+    }
+  });
+
+  window.addEventListener("popstate", () => {
+    if (modal.classList.contains("active")) {
+      closePreview();
+    }
+  });
+
+});
+
+
+
+document.addEventListener("click", async (e) => {
+  const btn = e.target.closest("button.delete");
+  if (!btn) return;
+
+  e.preventDefault();
+
+  const form = btn.closest("form");
+  const card = form.closest(".card");
+
+  const patientSection = card.closest(".patient-section");
+  const filesWrapper = patientSection.querySelector(".patient-files");
+  const doctorSection = card.closest(".doctor-section");
+  const hospitalSection = card.closest(".hospital-section");
+
+  btn.disabled = true;
+  btn.textContent = "Deleting...";
+
+  try {
+    const res = await fetch(form.action, {
+      method: "POST",
+      body: new FormData(form)
+    });
+
+    if (!res.ok) throw new Error("Delete failed");
+
+    card.style.opacity = "0";
+
+    setTimeout(() => {
+      card.remove();
+
+      const remainingCards = filesWrapper.querySelectorAll(".card");
+
+      if (remainingCards.length === 0) {
+        patientSection.remove();
+
+        if (
+          doctorSection &&
+          doctorSection.querySelectorAll(".patient-section").length === 0
+        ) {
+          doctorSection.remove();
+        }
+
+        if (
+          hospitalSection &&
+          hospitalSection.querySelectorAll(".doctor-section").length === 0
+        ) {
+          hospitalSection.remove();
+        }
+      }
+    }, 300);
+
+  } catch (err) {
+    alert("❌ Delete failed. Refresh page.");
+    btn.disabled = false;
+    btn.textContent = "Delete";
+  }
+});
+</script>
+
+
+
+
+
+</script>
+
+
+<div id="moveOverlay" class="action-overlay hidden">
+  <div class="action-sheet">
+    
+    <div class="sheet-header">
+      <span>Move Patient</span>
+      <button onclick="closeMoveSheet()">✖</button>
+    </div>
+
+    <div class="sheet-options">
+
+      <div class="move-box">
+        <p>Current : </p>
+        <div>🏥 <b id="curHospital"></b></div>
+        <div>👨‍⚕️ <b id="curDoctor"></b></div>
+        <div>👤 <b id="curPatient"></b></div>
+      </div>
+
+      <label>Select Hospital</label>
+      <select id="moveHospital"></select>
+
+      <label>Select Doctor</label>
+      <select id="moveDoctor"></select>
+
+      <label>New Patient Name (optional)</label>
+      <input id="movePatientName" />
+
+      <button onclick="confirmMovePatient()">Move</button>
+
+    </div>
+  </div>
+</div>
+
+
+
+
+<div id="actionOverlay" class="action-overlay hidden">
+  <div id="actionSheet" class="action-sheet">
+    <div class="sheet-header">
+      <span id="sheetTitle"></span>
+      <button onclick="closeSheet()">✖️</button>
+    </div>
+
+    <div id="sheetOptions" class="sheet-options"></div>
+  </div>
+</div>
+
+
+
+<script>
+let longPressTimer = null;
+let targetData = null;
+
+function handleTouchStart(e){
+  const el = e.currentTarget;
+  longPressTimer = setTimeout(() => openActionsFromEl(el), 500);
+}
+
+function handleTouchEnd(){
+  clearTimeout(longPressTimer);
+}
+
+function openActions(e){
+  e.preventDefault();
+  openActionsFromEl(e.currentTarget);
+}
+
+function openActionsFromEl(el){
+  targetData = {
+    type: el.dataset.type,
+    hospital: el.dataset.hospital,
+    doctor: el.dataset.doctor,
+    patient: el.dataset.patient
+  };
+
+  buildSheetMenu(targetData);
+}
+
+function closeSheet(){
+  document.getElementById("actionOverlay").classList.add("hidden");
+}
+
+function buildSheetMenu(data){
+  openSheet();
+
+  const sheet = document.getElementById("actionSheet");
+  const title = document.getElementById("sheetTitle");
+  const options = document.getElementById("sheetOptions");
+
+  sheet.classList.add("show");
+  options.innerHTML = "";
+
+  if(data.type === "patient"){
+    title.innerText = "Patient Actions";
+    addAction("Move Patient", () => openMoveSheet());
+    addAction("Rename Patient", () => renamePatient());
+    addAction("Share Link", () => alert("Share Coming"));
+    addAction("Delete Patient", () => deletePatient());
+  }
+
+  if(data.type === "doctor"){
+    title.innerText = "Doctor Actions";
+    addAction("Share Upload Link", () => copyDoctorUploadLink());
+
+  }
+
+  if(data.type === "hospital"){
+    title.innerText = "Hospital Actions";
+    addAction("Share Upload Link", () => copyHospitalUploadLink());
+
+  }
+}
+
+function addAction(text, fn){
+  const btn = document.createElement("button");
+  btn.innerText = text;
+  btn.onclick = fn;
+  document.getElementById("sheetOptions").appendChild(btn);
+}
+
+
+
+
+async function deletePatient(){
+  if(!targetData) return;
+
+  const yes = confirm(
+    "⚠ Delete Patient?\n\n" +
+    "This will delete ALL reports of:\n\n" +
+    `🏥 ${targetData.hospital}\n` +
+    `👨‍⚕️ ${targetData.doctor}\n` +
+    `👤 ${targetData.patient}\n\n` +
+    "This CANNOT be undone!"
+  );
+
+  if(!yes) return;
+
+  closeSheet();
+
+  try{
+    const res = await fetch("/api/patient/delete", {
+      method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({
+        hospital: targetData.hospital,
+        doctor: targetData.doctor,
+        patient: targetData.patient
+      })
+    });
+
+    const data = await res.json();
+    if(!data.ok) throw new Error();
+
+    alert("Patient deleted successfully ✔");
+
+    const selector = `[data-type='patient'][data-hospital='${targetData.hospital}'][data-doctor='${targetData.doctor}'][data-patient='${targetData.patient}']`;
+    const btn = document.querySelector(selector);
+
+    if(btn){
+      const patientSection = btn.closest(".patient-section");
+      const doctorSection = btn.closest(".doctor-section");
+      const hospitalSection = btn.closest(".hospital-section");
+
+      patientSection.remove();
+
+      if(
+        doctorSection &&
+        doctorSection.querySelectorAll(".patient-section").length === 0
+      ){
+        doctorSection.remove();
+      }
+
+      if(
+        hospitalSection &&
+        hospitalSection.querySelectorAll(".doctor-section").length === 0
+      ){
+        hospitalSection.remove();
+      }
+    }
+
+  }catch(e){
+    alert("Delete failed, refresh and try again");
+  }
+}
+
+
+
+
+
+
+
+
+async function renamePatient(){
+  if(!targetData) return;
+
+  const newName = prompt(
+    "✏️ Enter new patient name\n\n" +
+    `Current: ${targetData.patient}`
+  );
+
+  if(!newName || newName.trim() === "" || newName === targetData.patient)
+    return;
+
+  closeSheet();
+
+  try{
+    const res = await fetch("/api/patient/rename", {
+      method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({
+        hospital: targetData.hospital,
+        doctor: targetData.doctor,
+        old_name: targetData.patient,
+        new_name: newName.trim()
+      })
+    });
+
+    const data = await res.json();
+
+    if(data.conflict){
+
+      const choice = confirm(
+        "⚠ Patient Already Exists!\n\n" +
+        `Do you want to MERGE into "${newName}"?\n\n` +
+        "OK = Merge\nCancel = Keep Separate (no action)"
+      );
+
+      if(!choice) return;
+
+      await fetch("/api/patient/rename", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({
+          hospital: targetData.hospital,
+          doctor: targetData.doctor,
+          old_name: targetData.patient,
+          new_name: newName.trim(),
+          merge: true
+        })
+      });
+
+      alert("Merged successfully ✔");
+    }
+    else if(!data.ok){
+      throw new Error();
+    }
+
+    alert("Patient renamed ✔");
+
+    const selector = `[data-type='patient'][data-hospital='${targetData.hospital}'][data-doctor='${targetData.doctor}'][data-patient='${targetData.patient}']`;
+    const btn = document.querySelector(selector);
+
+    if(btn){
+      btn.dataset.patient = newName;
+      btn.querySelector(".patient-name").innerText = "👤 " + newName;
+    }
+
+    targetData.patient = newName;
+
+  }catch(e){
+    alert("Rename failed. Refresh & try again.");
+  }
+}
+
+
+
+
+
+
+
+
+function closeMoveSheet(){
+  const overlay = document.getElementById("moveOverlay");
+  overlay.classList.add("hidden");
+  overlay.querySelector(".action-sheet").classList.remove("show");
+
+  if(history.state && history.state.move){
+    history.back();
+  }
+
+}
+
+function openMoveSheet(){
+  if(!targetData || targetData.type !== "patient") return;
+
+  document.getElementById("actionOverlay").classList.add("hidden");
+
+  const overlay = document.getElementById("moveOverlay");
+  openMoveUI();
+
+
+  document.getElementById("curHospital").innerText = targetData.hospital;
+  document.getElementById("curDoctor").innerText = targetData.doctor;
+  document.getElementById("curPatient").innerText = targetData.patient;
+
+  document.getElementById("movePatientName").value = targetData.patient;
+
+  buildHospitalDropdown();
+}
+
+function openSheet(){
+  document.getElementById("actionOverlay").classList.remove("hidden");
+  document.getElementById("actionSheet").classList.add("show");
+
+  history.pushState({ sheet:true }, "");
+}
+
+function openMoveUI(){
+  document.getElementById("moveOverlay").classList.remove("hidden");
+  document.querySelector("#moveOverlay .action-sheet").classList.add("show");
+
+  history.pushState({ move:true }, "");
+}
+
+
+function buildHospitalDropdown(){
+  const select = document.getElementById("moveHospital");
+  select.innerHTML = "";
+
+  let hospitals = [...document.querySelectorAll(".hospital-toggle")];
+
+  if(hospitals.length === 0){
+    const opt = document.createElement("option");
+    opt.value = targetData.hospital;
+    opt.innerText = targetData.hospital;
+    select.appendChild(opt);
+  } 
+  else {
+    hospitals.forEach(h => {
+      const name = h.dataset.hospital;
+      const opt = document.createElement("option");
+      opt.value = name;
+      opt.innerText = name;
+      select.appendChild(opt);
+    });
+
+    select.value = targetData.hospital;
+  }
+
+  buildDoctorDropdown();
+}
+
+
+document.getElementById("moveHospital").addEventListener("change", buildDoctorDropdown);
+
+function buildDoctorDropdown(){
+  const hospital = document.getElementById("moveHospital").value;
+  const select = document.getElementById("moveDoctor");
+  select.innerHTML = "";
+
+  const doctors = document.querySelectorAll(
+    `.doctor-toggle[data-hospital='${hospital}']`
+  );
+
+  doctors.forEach(d => {
+    const name = d.dataset.doctor;
+    const opt = document.createElement("option");
+    opt.value = name;
+    opt.innerText = name;
+    select.appendChild(opt);
+  });
+
+  select.value = targetData.doctor;
+}
+
+
+
+
+async function confirmMovePatient(){
+  const toHospital = document.getElementById("moveHospital").value;
+  const toDoctor = document.getElementById("moveDoctor").value;
+  const newName = document.getElementById("movePatientName").value.trim();
+
+  if(!newName){
+    alert("Enter patient name");
+    return;
+  }
+
+  closeMoveSheet();
+
+  const body = {
+    from_hospital: targetData.hospital,
+    from_doctor: targetData.doctor,
+    patient: targetData.patient,
+    to_hospital: toHospital,
+    to_doctor: toDoctor,
+    new_name: newName,
+    merge: false
+  };
+
+  const res = await fetch("/api/patient/move", {
+    method:"POST",
+    headers:{ "Content-Type":"application/json"},
+    body: JSON.stringify(body)
+  });
+
+  const data = await res.json();
+
+  if(data.conflict){
+    const ok = confirm(
+      "⚠ Patient Already Exists There\n\n" +
+      "Do you want to MERGE?\n\n" +
+      "OK = Merge\nCancel = Abort"
+    );
+
+    if(!ok) return;
+
+    body.merge = true;
+
+    const res2 = await fetch("/api/patient/move", {
+      method:"POST",
+      headers:{ "Content-Type":"application/json"},
+      body: JSON.stringify(body)
+    });
+
+    const d2 = await res2.json();
+    if(!d2.ok){
+      alert("Move failed");
+      return;
+    }
+
+    alert("Merged Successfully ✔");
+  }
+  else if(!data.ok){
+    alert("Move failed");
+    return;
+  }
+
+  alert("Patient Moved ✔");
+
+  location.reload();
+}
+
+
+function copy(text){
+  if (navigator.clipboard) {
+    navigator.clipboard.writeText(text).catch(() => {});
+  } else {
+    const t = document.createElement("textarea");
+    t.value = text;
+    t.style.position = "fixed";
+    t.style.opacity = "0";
+    document.body.appendChild(t);
+    t.select();
+    document.execCommand("copy");
+    t.remove();
+  }
+}
+
+
+
+function copyDoctorUploadLink(){
+  closeSheet();
+
+  const base = "https://fileuploadhub.onrender.com";
+  const link = `${base}/upload/d/${targetData.doctor}`;
+
+  copy(link);
+}
+
+
+function copyHospitalUploadLink(){
+  closeSheet();
+
+  const base = "https://fileuploadhub.onrender.com";
+  const link = `${base}/upload/h/${targetData.hospital}`;
+
+  copy(link);
+}
+
+
+document.getElementById("actionOverlay").addEventListener("click", (e)=>{
+  if(e.target.id === "actionOverlay"){
+    closeSheet();
+  }
+});
+
+document.getElementById("moveOverlay").addEventListener("click", (e)=>{
+  if(e.target.id === "moveOverlay"){
+    closeMoveSheet();
+  }
+});
+
+window.addEventListener("popstate", ()=>{
+  const action = document.getElementById("actionOverlay");
+  const move = document.getElementById("moveOverlay");
+
+  if(action && !action.classList.contains("hidden")){
+    closeSheet();
+  }
+
+  if(move && !move.classList.contains("hidden")){
+    closeMoveSheet();
+  }
+});
+
+
+
+</script>
+
+
+  </body>
+</html>
